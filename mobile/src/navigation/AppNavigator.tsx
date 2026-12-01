@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { View } from 'react-native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { AuthContext } from '../contexts/AuthContext';
@@ -32,7 +32,7 @@ export type RootStackParamList = {
   HistoricoSessoes: { assistidoId: number };
   SessaoDetail: { sessaoId: number };
 };
-const Stack = createStackNavigator<RootStackParamList>();
+const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator();
 const theme = {
   ...DefaultTheme,
@@ -91,14 +91,22 @@ const AppNavigator = () => {
   const { signed, loading } = useContext(AuthContext);
   if (loading) return <LoadingSpinner />;
   return (
-    <NavigationContainer theme={theme}>
+    <NavigationContainer
+      theme={theme}
+      onStateChange={(state) => {
+        const route = state?.routes?.[state.index];
+        console.log('[Navigation] Rota atual:', route?.name, route?.params ?? '');
+      }}
+    >
       <Stack.Navigator
         screenOptions={{
+          gestureEnabled: false,
           headerTintColor: Colors.text,
-          headerStyle: { backgroundColor: Colors.background, elevation: 0, shadowOpacity: 0 },
+          headerStyle: { backgroundColor: Colors.background },
+          headerShadowVisible: false,
           headerTitleStyle: { fontSize: 17, fontWeight: '600' },
           headerBackButtonDisplayMode: 'minimal',
-          cardStyle: { backgroundColor: Colors.background },
+          contentStyle: { backgroundColor: Colors.background },
         }}
       >
         {!signed ? (
