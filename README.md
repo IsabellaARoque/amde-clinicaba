@@ -47,6 +47,14 @@ Acessos locais:
 - Portal: <http://localhost:3000>
 - API: <http://localhost:8080>
 
+Usuários simulados para desenvolvimento/apresentação:
+
+| Perfil | Nome | E-mail | Senha |
+| --- | --- | --- | --- |
+| Administrador | Profissional Administrador | `admin@clinicaba.com` | `admin123` |
+| Profissional | Dra. Camila Almeida | `camila.almeida@clinicaba.com` | `clinica123` |
+| Profissional | Dr. Rafael Nogueira | `rafael.nogueira@clinicaba.com` | `clinica123` |
+
 Para encerrar sem apagar os dados:
 
 ```powershell
