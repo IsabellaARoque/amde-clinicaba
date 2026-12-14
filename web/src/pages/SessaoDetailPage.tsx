@@ -78,7 +78,7 @@ const SessaoDetailPage: React.FC = () => {
         <div className="info-card">
           <h3>Detalhes de Tempo</h3>
           <p>
-            <strong>Data:</strong> {new Date(sessao.data).toLocaleDateString()}
+            <strong>Data:</strong> {sessao.data ? sessao.data.split('-').reverse().join('/') : ''}
           </p>
           <p>
             <strong>Início:</strong> {sessao.horaInicio}

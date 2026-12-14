@@ -46,9 +46,13 @@ const PlanoDetailPage: React.FC = () => {
         ...plano,
         status: plano.status === 'ATIVO' ? 'INATIVO' : 'ATIVO'
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao alterar status:', error);
-      alert('Erro ao alterar status.');
+      if (error?.response?.status === 403) {
+        alert('Você não tem permissão para alterar o status de um plano criado por outro profissional.');
+      } else {
+        alert(error?.response?.data?.message || 'Erro ao alterar status.');
+      }
     }
   };
 

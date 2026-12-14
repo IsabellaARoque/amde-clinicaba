@@ -194,11 +194,13 @@ const AssistidoDetailScreen = ({ route, navigation }: any) => {
               <PlanoCard
                 key={plano.id}
                 plano={plano}
-                onPress={() =>
-                  navigation.navigate('PlanoDetail', {
-                    planoId: plano.id,
-                  })
-                }
+                onPress={() => {
+                  if (Number.isInteger(plano.id) && plano.id > 0) {
+                    navigation.navigate('PlanoDetail', {
+                      planoId: plano.id,
+                    });
+                  }
+                }}
               />
             ))
           )}

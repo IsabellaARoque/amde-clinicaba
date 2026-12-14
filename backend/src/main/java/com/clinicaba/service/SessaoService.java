@@ -14,8 +14,10 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 import java.util.Optional;
+import java.text.Normalizer;
 
 @Service
 @RequiredArgsConstructor
@@ -270,26 +272,76 @@ public class SessaoService {
 
     public byte[] exportarPdf(Long sessaoId) {
         Sessao sessao = findById(sessaoId);
-        String relatorio = "=== CLINICABA - RELATORIO DE SESSAO ===\n"
-                + "ID da Sessao: " + sessao.getId() + "\n"
-                + "Data: " + sessao.getData() + "\n"
-                + "Horario: " + sessao.getHoraInicio() + " - " + (sessao.getHoraFim() != null ? sessao.getHoraFim() : "Em andamento") + "\n"
-                + "Assistido: " + sessao.getAssistido().getNome() + " (CPF: " + sessao.getAssistido().getCpf() + ")\n"
-                + "Profissional: " + sessao.getProfissional().getNome() + "\n"
-                + "Score Final: " + sessao.getScore() + "\n"
-                + "Observacoes: " + (sessao.getObservacoes() != null ? sessao.getObservacoes() : "Nenhuma") + "\n";
+        List<String> linhas = new ArrayList<>();
+        linhas.add("CLINICABA - RELATORIO DE SESSAO");
+        linhas.add("ID da sessao: " + sessao.getId());
+        linhas.add("");
+        linhas.add("PACIENTE");
+        linhas.add("Nome: " + sessao.getAssistido().getNome());
+        linhas.add("CPF: " + sessao.getAssistido().getCpf());
+        linhas.add("");
+        linhas.add("ATENDIMENTO");
+        linhas.add("Data: " + sessao.getData());
+        linhas.add("Horario: " + sessao.getHoraInicio() + " - " + (sessao.getHoraFim() != null ? sessao.getHoraFim() : "Em andamento"));
+        linhas.add("Profissional: " + sessao.getProfissional().getNome());
+        linhas.add("Plano: " + sessao.getPlanoIntervencao().getNome());
+        linhas.add("Score final: " + valor(sessao.getScore(), "Nao informado"));
+        linhas.add("Observacoes: " + valor(sessao.getObservacoes(), "Nenhuma"));
+        linhas.add("");
+        linhas.add("TREINOS DA SESSAO");
 
-        // Minimal valid PDF structure embedding the text
-        String streamContent = "BT /F1 12 Tf 50 750 Td (" + relatorio.replace("\n", ") ' (").replace("(", "\\(").replace(")", "\\)") + ") Tj ET";
-        String pdf = "%PDF-1.4\n"
-                + "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
-                + "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
-                + "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n"
-                + "4 0 obj << /Length " + streamContent.getBytes(java.nio.charset.StandardCharsets.UTF_8).length + " >> stream\n"
-                + streamContent + "\nendstream\nendobj\n"
-                + "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n"
-                + "xref\n0 6\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \n0000000234 00000 n \n0000000350 00000 n \n"
-                + "trailer << /Size 6 /Root 1 0 R >>\nstartxref\n420\n%%EOF";
-        return pdf.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        for (TreinoSessao treinoSessao : treinoSessaoRepository.findBySessaoId(sessao.getId())) {
+            Treino treino = treinoSessao.getTreino();
+            linhas.add("- " + treino.getNome());
+            linhas.add("  Medicao: " + valor(treino.getMedicao(), "Nao informada") + " | Score: " + valor(treinoSessao.getScore(), "Nao informado"));
+            if (treinoSessao.getObservacoes() != null && !treinoSessao.getObservacoes().isBlank()) {
+                linhas.add("  Observacoes: " + treinoSessao.getObservacoes());
+            }
+        }
+
+        return criarPdf(linhas);
+    }
+
+    private String valor(Object valor, String padrao) {
+        return valor == null ? padrao : valor.toString();
+    }
+
+    private byte[] criarPdf(List<String> linhas) {
+        StringBuilder conteudo = new StringBuilder("BT\n/F1 11 Tf\n50 750 Td\n");
+        int linha = 0;
+        for (String texto : linhas) {
+            String limpo = Normalizer.normalize(texto, Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "");
+            conteudo.append("(").append(escaparPdf(limpo)).append(") Tj\n");
+            conteudo.append("0 -18 Td\n");
+            linha++;
+            if (linha == 38) {
+                break;
+            }
+        }
+        conteudo.append("ET");
+        String stream = conteudo.toString();
+        String[] objetos = {
+                "<< /Type /Catalog /Pages 2 0 R >>",
+                "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+                "<< /Length " + stream.getBytes(java.nio.charset.StandardCharsets.US_ASCII).length + " >>\nstream\n" + stream + "\nendstream",
+                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        };
+        StringBuilder pdf = new StringBuilder("%PDF-1.4\n");
+        List<Integer> offsets = new ArrayList<>();
+        for (int i = 0; i < objetos.length; i++) {
+            offsets.add(pdf.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII).length);
+            pdf.append(i + 1).append(" 0 obj\n").append(objetos[i]).append("\nendobj\n");
+        }
+        int xref = pdf.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII).length;
+        pdf.append("xref\n0 6\n0000000000 65535 f \n");
+        for (Integer offset : offsets) pdf.append(String.format("%010d 00000 n \n", offset));
+        pdf.append("trailer << /Size 6 /Root 1 0 R >>\nstartxref\n").append(xref).append("\n%%EOF");
+        return pdf.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+    }
+
+    private String escaparPdf(String texto) {
+        return texto.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)");
     }
 }

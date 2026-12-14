@@ -24,9 +24,13 @@ const PlanoFormPage: React.FC = () => {
         await planoService.create(Number(assistidoId), formData);
         navigate(`/assistidos/${assistidoId}`);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert('Erro ao salvar plano.');
+      if (error?.response?.status === 403) {
+        alert('Você não tem permissão para alterar dados de planos ou treinos de outro profissional.');
+      } else {
+        alert(error?.response?.data?.message || 'Erro ao salvar plano.');
+      }
     }
   };
 

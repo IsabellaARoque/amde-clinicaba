@@ -12,7 +12,7 @@ import { TreinoEditorModal } from '../components/TreinoEditorModal';
 import { AppButton, Badge, EmptyState, ErrorNotice, SectionHeading } from '../components/ScreenUI';
 import { formatDate } from '../utils/presentation';
 const PlanoDetailScreen = ({ route }: any) => {
-  const { planoId } = route.params;
+  const planoId = Number(route?.params?.planoId);
   const insets = useSafeAreaInsets();
   const [plano, setPlano] = useState<PlanoIntervencao | null>(null);
   const [treinos, setTreinos] = useState<Treino[]>([]);
@@ -20,6 +20,11 @@ const PlanoDetailScreen = ({ route }: any) => {
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const load = useCallback(async () => {
+    if (!Number.isInteger(planoId) || planoId <= 0) {
+      setLoading(false);
+      setError('Não foi possível identificar o plano selecionado.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {

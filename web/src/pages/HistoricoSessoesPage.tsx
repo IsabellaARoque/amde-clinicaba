@@ -51,7 +51,7 @@ const HistoricoSessoesPage: React.FC = () => {
               <div className="item-info">
                 <h3>
                   Sessão -{' '}
-                  {sessao.data ? new Date(sessao.data).toLocaleDateString() : 'Data não informada'}
+                  {sessao.data ? sessao.data.split('-').reverse().join('/') : 'Data não informada'}
                 </h3>
 
                 <p>
